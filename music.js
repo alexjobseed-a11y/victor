@@ -53,7 +53,7 @@ function step(ac,out,s,i,t){if(s.evil)return evil(ac,out,s,i,t,s.st*fast);var st
 var ac=null,out=null,cur=null,pos=0,next=0,fast=1;
 function pump(){if(!ac||!cur||ac.state!=='running')return;var s=SONGS[cur];if(next<ac.currentTime)next=ac.currentTime+.05;while(next<ac.currentTime+.3){step(ac,out,s,pos,next+(pos%2?s.st*s.sw:0));next+=s.st*fast;pos=(pos+1)%s.l.length}}
 setInterval(pump,60);
-return{want:null,on:function(a,mute){if(!ac){ac=a;out=ac.createGain();out.connect(ac.destination)}out.gain.value=mute?0:.62},
+return{want:null,on:function(a,mute){if(ac!==a){ac=a;next=0;out=ac.createGain();out.connect(ac.destination)}out.gain.value=mute?0:.62},
  play:function(k){if(cur===k)return;cur=k;pos=0;fast=1;if(ac)next=ac.currentTime+.12},
  fury:function(n){fast=1-.09*n},
  now:function(){return cur},rate:function(){return fast},

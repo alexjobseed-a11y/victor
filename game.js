@@ -13,13 +13,23 @@ function save(){if(SIM)return;try{localStorage.setItem(KEY,JSON.stringify(SV))}c
 
 /* ---------- son ---------- */
 var AC=null,mute=false;
-function audio(){if(AC){if(AC.state!=='running')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();MUSIC.on(AC,mute);if(AC.state!=='running')AC.resume()}catch(e){}}
+/* iPhone : le son ne se débloque que dans touchend/click (pas pointerdown), et l'interrupteur silencieux coupe Web Audio sauf en session « playback » */
+var acT=0,HUSH=null;
+function audio(){var A=window.AudioContext||window.webkitAudioContext,now=Date.now();if(!A)return;
+ try{if(navigator.audioSession)navigator.audioSession.type='playback';else if(!HUSH&&'ontouchend'in window&&/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)){HUSH=new Audio(hush());HUSH.loop=true;HUSH.setAttribute('playsinline','')}if(HUSH&&HUSH.paused&&!document.hidden){var q=HUSH.play();if(q&&q.catch)q.catch(function(){})}}catch(e){}
+ try{if(AC&&AC.state==='running'){acT=0;return}
+  if(AC&&acT&&now-acT>2500){try{AC.close()}catch(e){}AC=null}
+  if(!AC){AC=new A();acT=0}if(!acT)acT=now;
+  var p=AC.resume();if(p&&p.catch)p.catch(function(){});
+  var s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0);MUSIC.on(AC,mute||!!TF)}catch(e){}}
+function hush(){var n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),s='',i;function w(o,t){for(var k=0;k<t.length;k++)b[o+k]=t.charCodeAt(k)}w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(i=44;i<44+n;i++)b[i]=128;for(i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return'data:audio/wav;base64,'+btoa(s)}
+['touchend','pointerup','click','keydown'].forEach(function(n){window.addEventListener(n,audio,true)});
 function music(k){if(!SIM)MUSIC.play(k)}
-document.addEventListener('visibilitychange',function(){if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
+document.addEventListener('visibilitychange',function(){if(!AC)return;if(document.hidden){AC.suspend();if(HUSH)HUSH.pause()}else{acT=0;audio()}});
 function beep(f,d,ty,v,at,to){if(SIM||!AC||mute)return;var t=AC.currentTime+(at||0),o=AC.createOscillator(),g=AC.createGain();o.type=ty||'square';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v||.04,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}
 function jingle(n,s){n.forEach(function(f,i){beep(f,.2,'square',.045,i*(s||.1))})}
 function drawSnd(){$('snd').innerHTML='<svg viewBox="0 0 22 22" fill="#c9b8ea"><path d="M2 8h4l5-5v16l-5-5H2z"/>'+(mute?'<path d="M14 8l6 6M20 8l-6 6" stroke="#c9b8ea" stroke-width="2"/>':'<path d="M14 7q3 4 0 8M17 4q6 7 0 14" fill="none" stroke="#c9b8ea" stroke-width="2"/>')+'</svg>'}
-$('snd').onclick=function(){audio();mute=!mute;if(AC)MUSIC.on(AC,mute);drawSnd()};drawSnd();document.addEventListener('pointerdown',audio);
+$('snd').onclick=function(){audio();mute=!mute;if(AC)MUSIC.on(AC,mute);drawSnd()};drawSnd();
 
 /* ---------- niveaux : 1 case = 16 unités, y compté depuis le bas ----------
  g(n,h) sol de n cases, hauteur h ; gap(n) trou ; p(objet,dx,y,n) pose dans le dernier morceau.
@@ -315,5 +325,5 @@ names.forEach(function(n){var i=new Image();i.src='img/'+n+'.webp';IM[n]=i});
 addEventListener('resize',size);size();if(document.fonts&&document.fonts.load)document.fonts.load('16px P2').then(size);
 var last=0,acc=0;function loop(t){var dt=Math.min(.05,(t-last)/1000||0);last=t;if(!window.__pause){acc+=dt;while(acc>=1/120){tick(1/120);acc-=1/120}}draw(dt);requestAnimationFrame(loop)}
 intro();requestAnimationFrame(loop);
-if(/[?&]test=1/.test(location.search))window.__g={V:V,K:K,SV:SV,tick:tick,draw:draw,start:start,skip:skip,get L(){return L},get mode(){return mode},get cur(){return cur},get TF(){return TF},get SV2(){return SV},cell:cell,snap:function(){return JSON.stringify([V,L.ents,L.M,SV,mode,L.ents.indexOf(V.ride),L.ents.indexOf(L.boss)])},back:function(s){s=JSON.parse(s);Object.assign(V,s[0]);L.ents=s[1];L.M=s[2];SV=s[3];mode=s[4];V.ride=s[5]<0?null:L.ents[s[5]];L.boss=s[6]<0?null:L.ents[s[6]]},sim:function(v){SIM=v}};
+if(/[?&]test=1/.test(location.search))window.__g={V:V,K:K,SV:SV,tick:tick,draw:draw,start:start,skip:skip,get L(){return L},get mode(){return mode},get cur(){return cur},get AC(){return AC},get TF(){return TF},get SV2(){return SV},cell:cell,snap:function(){return JSON.stringify([V,L.ents,L.M,SV,mode,L.ents.indexOf(V.ride),L.ents.indexOf(L.boss)])},back:function(s){s=JSON.parse(s);Object.assign(V,s[0]);L.ents=s[1];L.M=s[2];SV=s[3];mode=s[4];V.ride=s[5]<0?null:L.ents[s[5]];L.boss=s[6]<0?null:L.ents[s[6]]},sim:function(v){SIM=v}};
 })();
