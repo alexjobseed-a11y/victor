@@ -44,7 +44,7 @@ var LV=[
   g(11,2);p('^',3,2,2);p('T',10,2);
   g(7,4);p('e',4,4);
   gap(12);p('M',1,3,7);p('J',4);p('J',10);p('~',10,4,2);
-  g(14,2);p('?',2,5);p('1',3,5);p('?',4,5);p('R',9,5,5);p('e',12,2);
+  g(14,2);p('?',2,5);p('1',3,5);p('?',4,5);p('R',9,5,4);p('e',12,2);
   gap(3);p('J',1);
   g(12,2);p('K',6,2);
   g(4,7);p('f',2,11);
@@ -56,12 +56,12 @@ var LV=[
  {n:'LE BORD DE MER',m:'Tu y es presque. Quelqu’un garde l’entrée.',f:function(g,gap,p){
   g(11,2);p('o',6,3,3);p('e',9,2);
   gap(5);p('J',1);p('J',3);
-  g(12,2);p('?',2,5);p('3',4,5);p('?',6,5);p('d',5,2);p('R',9,5,5);
+  g(12,2);p('?',2,5);p('3',4,5);p('?',6,5);p('d',5,2);p('R',9,5,4);
   gap(17);p('M',1,3,5);p('~',9,5,2);p('J',8);p('N',13,3,4);p('J',12);
   g(9,3);p('C',2,7);p('C',5,7);p('^',7,3);
   g(3,8);p('o',0,10,3);
-  g(14,2);p('Q',5,5,5);p('T',13,2);
-  gap(6);p('J',1);p('J',4);p('=',2,5,2);
+  g(14,2);p('R',6,5,4);p('o',10,3,2);
+  gap(6);p('J',4);p('=',2,5,2);
   g(9,2);p('?',2,5,3);p('d',6,2);
   g(3,4);g(3,6);g(3,8);p('=',1,12,2);p('e',1,14);
   g(9,2);p('o',4,3,3);
@@ -75,7 +75,7 @@ function build(i){var x=0,s=0,M=[],ents=[],cps=[2.5*T];function col(h){var c=[];
   if(c==='F'){L.fx=X*T;continue}
   if(c==='K'){ents.push({k:'K',x:X*T,y:y*T,w:16,h:14});continue}
   if(c==='J'){ents.push({k:'J',x:X*T+4,y:-20,w:8,h:8,t:(X*.73)%2.4});continue}
-  if(c==='R'||c==='Q'){if(k)break;M[X][y]='u';ents.push({k:'R',x:X*T,y:y*T,w:16,h:16,n:n,arms:c==='Q'?2:1,a:X%6,sp:c==='Q'?1.9:2.3,far:1});continue}
+  if(c==='R'||c==='Q'){if(k)break;M[X][y]='u';ents.push({k:'R',x:X*T,y:y*T,w:16,h:16,n:n,arms:c==='Q'?2:1,a:X%6,sp:c==='Q'?1.5:1.8,far:1});continue}
   if(c==='C'){ents.push({k:'C',x:X*T-6,y:y*T,w:28,h:28,y0:y*T,st:0,t:0});continue}
   if(c==='T'){M[X][y]=M[X][y+1]='t';ents.push({k:'T',x:X*T,y:y*T,w:16,h:32,t:0});continue}
   if(c==='M'||c==='N'){if(k)break;ents.push({k:'P',x:X*T,y:y*T,w:32,h:10,x0:X*T,y0:y*T,dx:c==='M'?n*T:0,dy:c==='N'?n*T:0,t:0,far:1});continue}
@@ -153,7 +153,13 @@ function danger(e,dt){var i,b;if(e.k==='P')return true;
  if(e.k==='x'){e.x+=e.vx*dt;e.t-=dt;if(e.t<=0||solid(cell(Math.floor((e.x+4)/T),Math.floor((e.y+4)/T)))){e.off=true;return true}fire(e.x+4,e.y+4,4);return true}
  if(e.k==='T'){var dx=e.x-V.x;if(dx>30&&dx<230){e.t+=dt;if(e.t>1.7){e.t=0;shot(e.x-16,e.y+17,e.hi?-140:-105,2.6);e.hi=!e.hi;snd(function(){beep(120,.18,'sawtooth',.05,0,60)})}}return true}
  if(e.k==='C'){e.t+=dt;var d=e.x+14-V.x;if(e.st===0&&Math.abs(d)<34&&V.y<e.y){e.st=1;e.t=0}else if(e.st===1&&e.t>.28){e.st=2;e.v=0}else if(e.st===2){e.v-=1300*dt;e.y+=e.v*dt;var fl=ground(e.x+14);if(e.y<=fl){e.y=fl;e.st=3;e.t=0;if(!SIM){shake=.25;beep(70,.25,'sawtooth',.07);puff(e.x+14,fl+2,8,'#cbb994')}}}else if(e.st===3&&e.t>.8){e.y+=46*dt;if(e.y>=e.y0){e.y=e.y0;e.st=0}}
-  if(V.x+4>e.x&&V.x-4<e.x+e.w&&V.y<e.y+e.h-2&&V.y+V.h>e.y+1)hurt();return true}
+  /* solide partout ; il ne blesse que s'il tombe sur la tête */
+  if(V.x+5>e.x&&V.x-5<e.x+e.w&&V.y<e.y+e.h&&V.y+V.h>e.y){
+   if(V.vy<=0&&V.y>e.y+e.h-9){V.y=e.y+e.h-.01;V.vy=0;V.on=true}
+   else if(e.st===2&&V.y<e.y&&V.x+1>e.x&&V.x-1<e.x+e.w)hurt();
+   else if(e.st!==2&&V.vy>0&&V.y+V.h<e.y+9){V.y=e.y-V.h-.01;V.vy=-20}
+   else{var lf=e.x-5.01,rg=e.x+e.w+5.01,to=V.x<e.x+14?lf:rg;if(solid(cell(Math.floor((to+(to===lf?-5:5))/T),Math.floor((V.y+4)/T))))to=to===lf?rg:lf;V.x=to;if((V.x===lf)===(V.vx>0))V.vx=0}}
+  return true}
  if(e.k==='B')return boss(e,dt);return false}
 function boss(e,dt){if(e.dead||e.off)return true;if(!e.go){if(V.x>e.x0+30){e.go=1;music('boss');if(!SIM)MUSIC.fury(3-e.hp);snd(function(){msg('LE BOSS !','Saute-lui sur la tête, trois fois.',2.4);jingle([196,185,175,165],.14)})}return true}
  if(e.inv>0)e.inv-=dt;var hard=3-e.hp;if(e.on){e.t-=dt;if(e.t<=0){e.on=false;e.vy=300+hard*25;var c=e.x+e.w/2;e.dir=V.x<c?-1:1;e.vx=e.dir*Math.min(75+hard*28,Math.max(30,Math.abs(V.x-c)*1.5))}}
